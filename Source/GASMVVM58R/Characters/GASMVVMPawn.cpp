@@ -19,10 +19,13 @@ AGASMVVMPawn::AGASMVVMPawn()
 {
 	PrimaryActorTick.bCanEverTick = false;
 
+	// ASC manages gameplay attributes and effects
 	AbilitySystem = CreateDefaultSubobject<UAbilitySystemComponent>(TEXT("AbilitySystem"));
-	// Creating the attribute set as a subobject registers it with the ASC automatically.
+	
+	// Health attribute set automatically gets picked up by the ASC
 	HealthSet = CreateDefaultSubobject<UHealthAttributeSet>(TEXT("HealthSet"));
 
+	// Inventory component manages pawn inventory
 	Inventory = CreateDefaultSubobject<UInventoryComponent>(TEXT("Inventory"));
 }
 
@@ -47,67 +50,39 @@ void AGASMVVMPawn::BeginPlay()
 {
 	Super::BeginPlay();
 
-	if (AbilitySystem)
-	{
-		AbilitySystem->InitAbilityActorInfo(this, this);
+	// Initialize GAS
+	AbilitySystem->InitAbilityActorInfo(this, this);
+	AbilitySystem->SetNumericAttributeBase(UHealthAttributeSet::GetMaxHealthAttribute(), DefaultMaxHealth);
+	AbilitySystem->SetNumericAttributeBase(UHealthAttributeSet::GetHealthAttribute(), DefaultMaxHealth);
 
-		// Seed MaxHealth first so any later clamp has a valid ceiling.
-		AbilitySystem->SetNumericAttributeBase(UHealthAttributeSet::GetMaxHealthAttribute(), DefaultMaxHealth);
-		AbilitySystem->SetNumericAttributeBase(UHealthAttributeSet::GetHealthAttribute(), DefaultMaxHealth);
-	}
+	// Refresh health view model on any health change. Initialize current view model.
+	AbilitySystem->GetGameplayAttributeValueChangeDelegate(UHealthAttributeSet::GetHealthAttribute()).AddUObject(this, &AGASMVVMPawn::HandleHealthChanged);
+	AbilitySystem->GetGameplayAttributeValueChangeDelegate(UHealthAttributeSet::GetMaxHealthAttribute()).AddUObject(this, &AGASMVVMPawn::HandleMaxHealthChanged);
+	PawnStateVM->SetMaxHealth(AbilitySystem->GetNumericAttribute(UHealthAttributeSet::GetMaxHealthAttribute()));
+	PawnStateVM->SetHealth(AbilitySystem->GetNumericAttribute(UHealthAttributeSet::GetHealthAttribute()));
 
-	if (Inventory && InventoryVM)
-	{
-		// Watch the inventory model and rebuild the viewmodel's item list on change.
-		// The viewmodel stays component-unaware; this pawn does the model->VM mapping.
-		Inventory->OnInventoryChanged.AddDynamic(this, &AGASMVVMPawn::RebuildInventoryViewModel);
-		RebuildInventoryViewModel();
-	}
+	// Rebuild gameplay effects list view model on any active GE container change
+	AbilitySystem->OnActiveGameplayEffectAddedDelegateToSelf.AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectAdded);
+	AbilitySystem->OnAnyGameplayEffectRemovedDelegate().AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectRemoved);
+	RebuildActiveGameplayEffectsViewModel();
 
-	if (AbilitySystem && PawnStateVM)
-	{
-		// Seed the viewmodel from current attribute values so the HUD is correct on first paint.
-		PawnStateVM->SetMaxHealth(AbilitySystem->GetNumericAttribute(UHealthAttributeSet::GetMaxHealthAttribute()));
-		PawnStateVM->SetHealth(AbilitySystem->GetNumericAttribute(UHealthAttributeSet::GetHealthAttribute()));
-
-		// Watch future changes and forward them to the viewmodel. The viewmodel stays
-		// GAS-unaware; this pawn is the only place that knows about attributes.
-		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UHealthAttributeSet::GetHealthAttribute()).AddUObject(this, &AGASMVVMPawn::HandleHealthChanged);
-		AbilitySystem->GetGameplayAttributeValueChangeDelegate(UHealthAttributeSet::GetMaxHealthAttribute()).AddUObject(this, &AGASMVVMPawn::HandleMaxHealthChanged);
-	}
-
-	if (AbilitySystem && ActiveGameplayEffectsVM)
-	{
-		// Active-effect add/remove are plain multicasts on the ASC; rebuild on either.
-		AbilitySystem->OnActiveGameplayEffectAddedDelegateToSelf.AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectAdded);
-		AbilitySystem->OnAnyGameplayEffectRemovedDelegate().AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectRemoved);
-		RebuildActiveGameplayEffectsViewModel();
-	}
+	// Rebuild inventory lisst view model on any inventory change
+	Inventory->OnInventoryChanged.AddUniqueDynamic(this, &AGASMVVMPawn::RebuildInventoryViewModel);
+	RebuildInventoryViewModel();
 }
 
 void AGASMVVMPawn::HandleHealthChanged(const FOnAttributeChangeData& Data)
 {
-	if (PawnStateVM)
-	{
-		PawnStateVM->SetHealth(Data.NewValue);
-	}
+	PawnStateVM->SetHealth(Data.NewValue);
 }
 
 void AGASMVVMPawn::HandleMaxHealthChanged(const FOnAttributeChangeData& Data)
 {
-	if (PawnStateVM)
-	{
-		PawnStateVM->SetMaxHealth(Data.NewValue);
-	}
+	PawnStateVM->SetMaxHealth(Data.NewValue);
 }
 
 void AGASMVVMPawn::RebuildInventoryViewModel()
 {
-	if (!Inventory || !InventoryVM)
-	{
-		return;
-	}
-
 	const TArray<FInventoryEntry>& Entries = Inventory->GetEntries();
 
 	TArray<TObjectPtr<UItemViewModel>> NewItems;
@@ -164,12 +139,9 @@ void AGASMVVMPawn::HandleGameplayEffectAdded(UAbilitySystemComponent* Source, co
 {
 	// Listen for stack changes on this specific active effect. The delegate is owned by
 	// the active effect, so it's cleaned up automatically when the effect is removed.
-	if (AbilitySystem)
+	if (FOnActiveGameplayEffectStackChange* StackChanged = AbilitySystem->OnGameplayEffectStackChangeDelegate(Handle))
 	{
-		if (FOnActiveGameplayEffectStackChange* StackChanged = AbilitySystem->OnGameplayEffectStackChangeDelegate(Handle))
-		{
-			StackChanged->AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectStackChanged);
-		}
+		StackChanged->AddUObject(this, &AGASMVVMPawn::HandleGameplayEffectStackChanged);
 	}
 
 	RebuildActiveGameplayEffectsViewModel();
@@ -189,11 +161,6 @@ void AGASMVVMPawn::HandleGameplayEffectStackChanged(FActiveGameplayEffectHandle 
 
 void AGASMVVMPawn::RebuildActiveGameplayEffectsViewModel()
 {
-	if (!AbilitySystem || !ActiveGameplayEffectsVM)
-	{
-		return;
-	}
-
 	// Empty query matches all active effects.
 	const TArray<FActiveGameplayEffectHandle> Handles = AbilitySystem->GetActiveEffects(FGameplayEffectQuery());
 
