@@ -44,7 +44,6 @@ float UGameplayEffectViewModel::GetRemainingDurationPercentage() const
 	}
 
 	// Finite: remaining / total, against the same world clock GAS stamped StartWorldTime in.
-	;
 	if (const UWorld* World = GetWorld())
 	{
 		const float Remaining = (StartWorldTime + Duration) - World->GetTimeSeconds();

@@ -10,7 +10,7 @@
 class UTexture2D;
 
 // Pure presentation model for one active gameplay effect. Mirrors UItemViewModel:
-// GAS-unaware, populated by the pawn through the setters.
+// GAS-unaware, populated by the AbilitySystemComponent through the setters.
 UCLASS(BlueprintType)
 class GASMVVM58R_API UGameplayEffectViewModel : public UMVVMViewModelBase
 {
@@ -32,7 +32,7 @@ public:
 	EGameplayEffectPositiveType GetPositiveType() const { return PositiveType; }
 	void SetPositiveType(EGameplayEffectPositiveType NewValue);
 
-	// Cache the duration model the pawn read from the active effect. The Duration float
+	// Cache the duration model the AbilitySystemComponent read from the active effect. The Duration float
 	// encodes the GAS convention without needing GAS here: < 0 = infinite, 0 = instant,
 	// > 0 = finite seconds. StartWorldTime is in UWorld::GetTimeSeconds() units.
 	void InitDuration(float InDuration, float InStartWorldTime);

@@ -4,14 +4,15 @@
 
 #include "CoreMinimal.h"
 #include "MVVMViewModelBase.h"
-#include "PawnStateViewModel.generated.h"
+#include "HealthViewModel.generated.h"
 
 /**
- * Pure presentation model for pawn vitals. Knows nothing about GAS — whoever owns it
- * (the pawn) pushes values in via the setters; the HUD binds to the FieldNotify fields.
+ * Pure presentation model for pawn vitals. Knows nothing about GAS — the pawn (which owns it)
+ * watches the health attributes and pushes values in via the setters; the HUD binds to the
+ * FieldNotify fields.
  */
 UCLASS(BlueprintType)
-class GASMVVM58R_API UPawnStateViewModel : public UMVVMViewModelBase
+class GASMVVM58R_API UHealthViewModel : public UMVVMViewModelBase
 {
 	GENERATED_BODY()
 

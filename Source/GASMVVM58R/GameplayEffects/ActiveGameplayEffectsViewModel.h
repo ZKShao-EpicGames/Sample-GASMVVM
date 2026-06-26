@@ -10,8 +10,8 @@ class UGameplayEffectViewModel;
 
 /**
  * Pure presentation model for the active gameplay effects list. Mirrors
- * UInventoryViewModel: just the list the HUD ListView binds to; the pawn builds
- * the per-effect viewmodels and pushes them in.
+ * UInventoryViewModel: just the list the HUD ListView binds to; the AbilitySystemComponent
+ * builds the per-effect viewmodels and pushes them in.
  */
 UCLASS(BlueprintType)
 class GASMVVM58R_API UActiveGameplayEffectsViewModel : public UMVVMViewModelBase

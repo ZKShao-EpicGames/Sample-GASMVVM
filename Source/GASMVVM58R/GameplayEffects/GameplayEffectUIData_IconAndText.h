@@ -11,7 +11,7 @@ class UTexture2D;
 /**
  * Gameplay effect UI data carrying an icon, name and description (mirrors the engine's
  * UGameplayEffectUIData_TextOnly, with more fields). Add this as a component on any
- * GameplayEffect you want shown in the HUD; the pawn detects it via FindComponent.
+ * GameplayEffect you want shown in the HUD; the AbilitySystemComponent detects it via FindComponent.
  */
 UCLASS(DisplayName = "UI Data (Icon and Text)")
 class GASMVVM58R_API UGameplayEffectUIData_IconAndText : public UGameplayEffectUIData

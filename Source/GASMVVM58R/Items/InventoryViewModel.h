@@ -11,7 +11,7 @@ class UItemViewModel;
 /**
  * Pure presentation model for the inventory: just the list of item viewmodels the
  * HUD ListView binds to. Knows nothing about the inventory component or its data;
- * whoever owns it (the pawn) builds the item viewmodels and pushes them in.
+ * the InventoryComponent (which owns it) builds the item viewmodels and pushes them in.
  */
 UCLASS(BlueprintType)
 class GASMVVM58R_API UInventoryViewModel : public UMVVMViewModelBase

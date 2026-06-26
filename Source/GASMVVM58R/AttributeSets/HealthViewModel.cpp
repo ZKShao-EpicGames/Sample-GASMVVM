@@ -1,9 +1,9 @@
 // Fill out your copyright notice in the Description page of Project Settings.
 
 
-#include "Characters/PawnStateViewModel.h"
+#include "AttributeSets/HealthViewModel.h"
 
-void UPawnStateViewModel::SetHealth(float NewValue)
+void UHealthViewModel::SetHealth(float NewValue)
 {
 	if (UE_MVVM_SET_PROPERTY_VALUE(Health, NewValue))
 	{
@@ -13,7 +13,7 @@ void UPawnStateViewModel::SetHealth(float NewValue)
 	}
 }
 
-void UPawnStateViewModel::SetMaxHealth(float NewValue)
+void UHealthViewModel::SetMaxHealth(float NewValue)
 {
 	if (UE_MVVM_SET_PROPERTY_VALUE(MaxHealth, NewValue))
 	{
@@ -22,12 +22,12 @@ void UPawnStateViewModel::SetMaxHealth(float NewValue)
 	}
 }
 
-float UPawnStateViewModel::GetHealthPercent() const
+float UHealthViewModel::GetHealthPercent() const
 {
 	return MaxHealth > 0.f ? Health / MaxHealth : 0.f;
 }
 
-FText UPawnStateViewModel::GetHealthText() const
+FText UHealthViewModel::GetHealthText() const
 {
 	return FText::Format(
 		NSLOCTEXT("PawnState", "HealthText", "{0} / {1}"),

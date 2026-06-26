@@ -20,6 +20,7 @@ public class GASMVVM58R : ModuleRules
             "SlateCore",            // FSlateColor (returned from a UFUNCTION conversion) lives here
             "GameplayAbilities",
             "GameplayTags",
+            "GameplayTasks",        // UAbilitySystemComponent's base (UGameplayTasksComponent) — needed once we subclass the ASC
             "ModelViewViewModel",   // UMVVMViewModelBase (pulls in FieldNotification transitively)
         });
 
